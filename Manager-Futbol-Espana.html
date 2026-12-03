@@ -998,7 +998,7 @@ function startGame(id,custom){const teams=pre;let me=id;
  const t=teams[me],d=t.div,[lo,hi]=DR[d],q=clamp((t.s-lo)/(hi-lo),0,1.4),fac={};FK.forEach((k,i)=>fac[k]=SL[d][i]);
  if(q>.8)['ent','can','med','com'].forEach(k=>fac[k]=Math.min(5,fac[k]+1));const sign=FK[hashN(t.n)%6];fac[sign]=Math.min(5,fac[sign]+1);
  G={me,money:nice(START[d]*(.6+.8*q)),fans:Math.round(FANB[d]*(.7+1.2*q)),fac,works:{},sign,startDiv:d,form:'4-4-2',ment:1,diff:startDiff,tr:{int:1,foc:'eq'},coh:0,season:2026,week:0,best:d,news:[],troph:[],hist:[],P:[],youth:[],market:[],teams,wk:null,last:null,v:6,v7:1,cnt:{},ach:{},fin:{tp:1,ap:1,ab:0,abI:0,sp:null,so:null},offers:[],pay:[],tx:[]};
- teams.forEach((x,i)=>squadFor(i));G.rdv=1;realApply(true);for(let i=0;i<3;i++)youthP();autoXI();startSeason();realApply(true,1);initStaff(d);initScouts(d);finInit();carInit();initSquad();mkMarket();x11Init();
+ teams.forEach((x,i)=>squadFor(i));G.dfx=1;dedupF();G.rdv=1;realApply(true);for(let i=0;i<3;i++)youthP();autoXI();startSeason();realApply(true,1);initStaff(d);initScouts(d);finInit();carInit();initSquad();mkMarket();x11Init();
  const real=SQ[t.n]?'Plantilla real 2026/27 cargada.':'Plantilla generada (no hay plantilla pública fiable de este club).';
  news(`Te haces cargo del ${t.n} en ${gl(d,t.g)}. ${real} Seña de identidad del club: ${FAC[sign].n.toLowerCase()}. Objetivo de la directiva: ${objective().toLowerCase()}.`);tab='inicio';pre=null;save();render()}
 function pickView(){if(!pre)pre=buildTeams();const d=sel.d,g=Math.min(sel.g,NG[d]-1),ids=pre.map((t,i)=>t.div===d&&t.g===g?i:-1).filter(i=>i>=0).sort((a,b)=>pre[b].s-pre[a].s),stt=sel.id!=null?pre[sel.id]:null;
@@ -2688,7 +2688,7 @@ function rkPaintNow(){const el=$('#rkx');if(!el)return;if(RK.st==='off'){el.inne
  el.innerHTML=RK.rows.length?`<table><thead><tr><th class="n">#</th><th>Mánager</th><th>Club</th><th>Temporada</th><th class="n">Puntos</th></tr></thead><tbody>${RK.rows.map((r,i)=>`<tr class="${r.id===RK.me?'me':''}"><td class="n">${i+1}</td><td>${esc(String(r.al||'Míster'))}</td><td>${esc(String(r.club||''))}</td><td>${esc(String(r.t||''))}</td><td class="n"><b>${Math.round(+r.s||0)}</b></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Nadie ha terminado todavía una temporada este mes. ¡Sé el primero!</p>'}
 async function rkPaint(){const el=$('#rkx');if(!el)return;if(RK.p!==rkKey()||RK.st==='idle')await rkLoad();rkPaintNow()}
 /* --- enganches --- */
-function x11Init(){if(!G)return;const first=!G.v11;G.v11=1;if(first)G.natb=1;wInit();natAll(first);migNatB();migRD();numFix();G.co=G.co||{}}
+function x11Init(){if(!G)return;const first=!G.v11;G.v11=1;if(first)G.natb=1;wInit();natAll(first);migNatB();migRD();migDup();numFix();G.co=G.co||{}}
 function x11Day(){selWindow()}
 function x11Week(u){finWeek();coachWeek();numFix()}
 function x11Season(){G.bonw=0;if(G.car&&!G.sel&&G.car.rep>=70&&G.selNo!==G.season&&R()<.5){G.evq=G.evq||[];G.evq.push({k:'selof',ad:AD()})}}
@@ -2710,6 +2710,22 @@ function realApply(full,fo){if(typeof RD==='undefined')return;for(const t of G.t
  for(const id of t.sq){const p=Pp(id);if(!p||!p.r)continue;const r=d[p.n];if(!r)continue;if(r[0])p.num=r[0];
   if(full&&r[1]){const d=r[1]-p.ovr;p.ovr=r[1];p.o0=r[1];p.pot=Math.min(97,Math.max(r[1],potFor(p.age,r[1]),p.pot+d))}}}}
 function migRD(){if(G.rdv)return;G.rdv=1;realApply(false)}
+/* jugadores duplicados entre primer equipo y filiales: se quedan en el primer equipo */
+function dnorm(s){return String(s).normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').trim().split(/\s+/)}
+function dsame(a,b){const x=dnorm(a.n),y=dnorm(b.n),ad=Math.abs(a.age-b.age);if(x.join(' ')===y.join(' '))return true;
+ const lx=x[x.length-1],ly=y[y.length-1];if(!lx||lx!==ly||lx.length<3)return false;
+ if(x.length===1||y.length===1)return ad<=1&&(a.pos===b.pos||(lx.length>=5&&!DCOM.has(lx)));
+ const f=x[0],g=y[0];return f[0]===g[0]&&(f===g||f.length===1||g.length===1||(f.slice(0,3)===g.slice(0,3)&&ad<=1))&&(ad<=1||a.pos===b.pos)}
+const DCOM=new Set('rodriguez martinez garcia gonzalez fernandez lopez perez sanchez gomez diaz hernandez alvarez romero ruiz moreno jimenez munoz silva santos costa ferreira pereira alonso navarro torres dominguez vazquez ramos gil serrano blanco molina castro ortiz rubio marin suarez'.split(' '));
+function rootT(ti){let k=0;while(T(ti).par>=0&&k++<6)ti=T(ti).par;return ti}
+function dedupF(){const fam=new Map();G.teams.forEach((t,i)=>{if(t.div<0)return;const r=rootT(i);if(!fam.has(r))fam.set(r,[]);fam.get(r).push(i)});let n=0;
+ for(const ids of fam.values()){if(ids.length<2)continue;ids.sort((a,b)=>(T(a).par>=0)-(T(b).par>=0)||T(b).div-T(a).div);const seen=[];
+  for(const ti of ids){const t=T(ti);
+   if(seen.length&&t.par>=0&&ti!==G.me){const keep=t.sq.filter(id=>{const p=Pp(id);if(p&&p.r&&!p.loan&&seen.some(q=>dsame(p,q))){G.P[id]=null;n++;return false}return true});
+    if(keep.length<t.sq.length){t.sq=keep;pad(ti)}}
+   for(const id of t.sq){const p=Pp(id);if(p&&p.r)seen.push(p)}}}
+ if(n){mCache=null;xiCache.clear()}return n}
+function migDup(){if(G.dfx)return;G.dfx=1;dedupF()}
 boot();
 }
 
