@@ -998,7 +998,7 @@ function startGame(id,custom){const teams=pre;let me=id;
  const t=teams[me],d=t.div,[lo,hi]=DR[d],q=clamp((t.s-lo)/(hi-lo),0,1.4),fac={};FK.forEach((k,i)=>fac[k]=SL[d][i]);
  if(q>.8)['ent','can','med','com'].forEach(k=>fac[k]=Math.min(5,fac[k]+1));const sign=FK[hashN(t.n)%6];fac[sign]=Math.min(5,fac[sign]+1);
  G={me,money:nice(START[d]*(.6+.8*q)),fans:Math.round(FANB[d]*(.7+1.2*q)),fac,works:{},sign,startDiv:d,form:'4-4-2',ment:1,diff:startDiff,tr:{int:1,foc:'eq'},coh:0,season:2026,week:0,best:d,news:[],troph:[],hist:[],P:[],youth:[],market:[],teams,wk:null,last:null,v:6,v7:1,cnt:{},ach:{},fin:{tp:1,ap:1,ab:0,abI:0,sp:null,so:null},offers:[],pay:[],tx:[]};
- teams.forEach((x,i)=>squadFor(i));G.dfx=1;dedupF();G.rdv=1;realApply(true);for(let i=0;i<3;i++)youthP();autoXI();startSeason();realApply(true,1);initStaff(d);initScouts(d);finInit();carInit();initSquad();mkMarket();x11Init();
+ teams.forEach((x,i)=>squadFor(i));G.dfx=2;dedupF();G.rdv=1;realApply(true);for(let i=0;i<3;i++)youthP();autoXI();startSeason();realApply(true,1);initStaff(d);initScouts(d);finInit();carInit();initSquad();mkMarket();x11Init();
  const real=SQ[t.n]?'Plantilla real 2026/27 cargada.':'Plantilla generada (no hay plantilla pública fiable de este club).';
  news(`Te haces cargo del ${t.n} en ${gl(d,t.g)}. ${real} Seña de identidad del club: ${FAC[sign].n.toLowerCase()}. Objetivo de la directiva: ${objective().toLowerCase()}.`);tab='inicio';pre=null;save();render()}
 function pickView(){if(!pre)pre=buildTeams();const d=sel.d,g=Math.min(sel.g,NG[d]-1),ids=pre.map((t,i)=>t.div===d&&t.g===g?i:-1).filter(i=>i>=0).sort((a,b)=>pre[b].s-pre[a].s),stt=sel.id!=null?pre[sel.id]:null;
@@ -2712,7 +2712,12 @@ function realApply(full,fo){if(typeof RD==='undefined')return;for(const t of G.t
 function migRD(){if(G.rdv)return;G.rdv=1;realApply(false)}
 /* jugadores duplicados entre primer equipo y filiales: se quedan en el primer equipo */
 function dnorm(s){return String(s).normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').trim().split(/\s+/)}
-function dsame(a,b){const x=dnorm(a.n),y=dnorm(b.n),ad=Math.abs(a.age-b.age);if(x.join(' ')===y.join(' '))return true;
+const DNICK={txus:'jesus',chus:'jesus',pepe:'jose',paco:'francisco',kike:'enrique',quique:'enrique',nacho:'ignacio',javi:'javier',dani:'daniel',alex:'alejandro',fran:'francisco',manu:'manuel',rafa:'rafael',edu:'eduardo',santi:'santiago',isma:'ismael',chema:'josemaria',juanma:'juanmanuel',toni:'antonio',jon:'jon'};
+function dsub(x,y,a,b,ad){const [s,l]=x.length<=y.length?[x,y]:[y,x];if(!s.every(w=>l.includes(w)))return false;
+ return s.some(w=>w.length>=4&&!DCOM.has(w))?ad<=1:(ad===0&&a.pos===b.pos)}
+function dsame(a,b){let x=dnorm(a.n),y=dnorm(b.n);const ad=Math.abs(a.age-b.age);if(x.join(' ')===y.join(' '))return true;
+ x=x.map((w,i)=>i===0&&DNICK[w]||w);y=y.map((w,i)=>i===0&&DNICK[w]||w);if(x.join(' ')===y.join(' ')&&ad<=1)return true;
+ if(dsub(x,y,a,b,ad))return true;
  const lx=x[x.length-1],ly=y[y.length-1];if(!lx||lx!==ly||lx.length<3)return false;
  if(x.length===1||y.length===1)return ad<=1&&(a.pos===b.pos||(lx.length>=5&&!DCOM.has(lx)));
  const f=x[0],g=y[0];return f[0]===g[0]&&(f===g||f.length===1||g.length===1||(f.slice(0,3)===g.slice(0,3)&&ad<=1))&&(ad<=1||a.pos===b.pos)}
@@ -2725,7 +2730,7 @@ function dedupF(){const fam=new Map();G.teams.forEach((t,i)=>{if(t.div<0)return;
     if(keep.length<t.sq.length){t.sq=keep;pad(ti)}}
    for(const id of t.sq){const p=Pp(id);if(p&&p.r)seen.push(p)}}}
  if(n){mCache=null;xiCache.clear()}return n}
-function migDup(){if(G.dfx)return;G.dfx=1;dedupF()}
+function migDup(){if((G.dfx||0)>=2)return;G.dfx=2;dedupF()}
 boot();
 }
 
