@@ -1607,7 +1607,7 @@ function quickSell(p){if(!winOpen()){toast('El mercado está cerrado: no puedes 
 /* ---- mercado entre clubes de la IA ---- */
 function aiTransfers(){const m=dD(G.day).getUTCMonth(),n=m===7||m===0?6:m===8||m===1?2:1,me=G.me;G.tx=G.tx||[];
  for(let k=0;k<n;k++){const bi=rint(0,G.teams.length-1),B=T(bi);if(bi===me||B.div<1||B.sq.length>=28)continue;
-  let best=null,bs=-1;for(let j=0;j<25;j++){const si=rint(0,G.teams.length-1),S=T(si);if(si===me||si===bi||S.div<0||S.div>B.div||S.sq.length<=19||S.par===bi)continue;const p=Pp(pick(S.sq));if(!p||p.loan||p.ovr<B.s-2||p.ovr>B.s+5)continue;const sc=p.ovr+(p.pot-p.ovr)*.3-p.age*.2;if(sc>bs){bs=sc;best=p}}
+  let best=null,bs=-1;for(let j=0;j<25;j++){const si=rint(0,G.teams.length-1),S=T(si);if(si===me||si===bi||S.div<0||S.div>B.div||S.sq.length<=19||S.par===bi)continue;const p=Pp(pick(S.sq));if(!p||p.loan||p.ovr<B.s-2||p.ovr>B.s+5)continue;if(isAth(bi)&&!bqOk(p))continue;const sc=p.ovr+(p.pot-p.ovr)*.3-p.age*.2;if(sc>bs){bs=sc;best=p}}
   if(!best)continue;const from=T(best.tm).n,fee=nice(value(best)*(.9+R()*.4));moveP(best,bi);x11Fv(best,fee);if(G.kn)delete G.kn[best.id];G.tx.unshift({ad:AD(),n:best.n,f:from,t:B.n,fee})}
  G.tx.length=Math.min(G.tx.length,40)}
 /* ---- historial del club ---- */
@@ -2654,7 +2654,7 @@ function covPost(){if(!M||M.mode==='sim'&&false)return;const us=M.us,th=M.them,d
  let h,sub;if(df>0){h=M.der?'¡LA CIUDAD ES NUESTRA!':M.xm?'¡NOCHE EUROPEA DE ENSUEÑO!':big?'¡EXHIBICIÓN!':'¡A LO GRANDE!';sub=`El ${me} gana ${us}-${th} al ${o}${M.cup?' en la Copa':''}`}
  else if(df<0){h=M.der?'DERBI PARA OLVIDAR':big?'¡HUMILLACIÓN!':M.xm?'ADIÓS AL SUEÑO EUROPEO':'GOLPE DURO';sub=`El ${me} cae ${us}-${th} ante el ${o}`}else{h=M.der?'TABLAS EN EL DERBI':'REPARTO DE PUNTOS';sub=`${me} ${us}-${th} ${o}`}
  covAdd(h,sub,'m')}
-function covSvg(c){const t=T(G.me),o=c.o!=null?T(c.o):null,P=PAPN[c.pi],col=PAPC[c.pi],H=c.h.length>16?40:52;const words=c.h.split(' ');let l1=c.h,l2='';if(c.h.length>16){const k=Math.ceil(words.length/2);l1=words.slice(0,k).join(' ');l2=words.slice(k).join(' ')}
+function covSvg(c){const t=T(G.me),o=c.o!=null?T(c.o):null,P=PAPN[c.pi],col=PAPC[c.pi],H=Math.min(c.h.length>16?40:52,Math.floor(520/(c.h.length>16?Math.ceil(c.h.length/2)+1:c.h.length)));const words=c.h.split(' ');let l1=c.h,l2='';if(c.h.length>16){const k=Math.ceil(words.length/2);l1=words.slice(0,k).join(' ');l2=words.slice(k).join(' ')}
  const cr=(tm,x)=>tm?`<g transform="translate(${x},178)">${crest(tm,70).replace('<svg ','<svg x="0" y="0" ')}</g>`:'';
  return `<svg viewBox="0 0 360 480" width="360" height="480" font-family="Georgia,serif"><rect width="360" height="480" fill="#f5f1e8"/><rect width="360" height="62" fill="${col}"/><text x="180" y="44" text-anchor="middle" font-size="34" font-weight="900" fill="#fff" font-style="italic">${esc(P)}</text><text x="18" y="80" font-size="11" fill="#555" font-family="system-ui">${esc(c.d)} · Edición especial</text><text x="342" y="80" text-anchor="end" font-size="11" fill="#555" font-family="system-ui">1,50 €</text><line x1="18" y1="88" x2="342" y2="88" stroke="#222"/>
  <text x="180" y="${l2?128:142}" text-anchor="middle" font-size="${H}" font-weight="900" fill="#111" font-family="Impact,system-ui">${esc(l1)}</text>${l2?`<text x="180" y="170" text-anchor="middle" font-size="${H}" font-weight="900" fill="#111" font-family="Impact,system-ui">${esc(l2)}</text>`:''}
@@ -2913,6 +2913,54 @@ function dlEnd(){clearInterval(dlT);dlT=null;if(!G)return;G.dlo=null;news('Se ci
 /* --- enganches semanales y de pantalla --- */
 x10Week=x13w(x10Week,function(f,u){const r=f(u);try{supWeek();G.lrw=(G.lrw||0)+1;if(G.lrw%4===0)loanRep();medCheck();covWeek()}catch(e){console.error(e)}return r});
 render=x13w(render,function(f){const r=f.apply(this,[...arguments].slice(1));try{const w=G&&winSt();if(w&&w.open&&w.dl&&!(G.dld&&G.dld[G.season+w.n])&&!$('#ov').classList.contains('on'))setTimeout(()=>{try{dlShow()}catch(e){console.error(e)}},50)}catch(e){}return r});
+
+/* ================= v14 · filosofía del Athletic: solo jugadores vascos ================= */
+// Jugadores reales de categorías conocidas (1ª, 2ª, 1ª RFEF y extranjero) nacidos o formados en Euskal Herria
+const BQL={
+ 'Real Sociedad':'Remiro|Marrero|Aitor Fraga|Zubeldia|Pacheco|Jon Martín|Ahien Muñoz|Luken Beitia|Á. Odriozola|Gorrotxategi|Turrientes|Pablo Marín|I. Aguirre|Oyarzabal|Barrenetxea|Gorka Carrera|Alex Marchal',
+ 'Osasuna':'Aitor Fernández|M. Bermejo|Arguibide|Herrando|Unai Santos|Moncayola|Iker Muñoz|Aimar Oroz|Osambela|Echegoyen|Asier Bonel',
+ 'Alavés':'Guevara|Olaiz|Mikel Rodríguez|Izei Hernández',
+ 'Eibar':'Jonmi|Imanol|Unai Elgezabal|Peru|Markel Arana|Anaitz Arbilla|Oier Llorente|H. Ortuzar|Ander Madariaga|Lander Olaetxea|Jon Bautista|Jon Guruzeta|Jon Magunazelaia|Iker Zubiría|Adu Ares',
+ 'Mirandés':'Peru Rodríguez|Iker Pedernales|Aritz Arambarri|Martín Aguirregabiria|H. Arrillaga|Markel Lozano|Josué Dorrio|Iker Unzueta|Julen Martínez|A. Uzkudun|Mitxel Zorrozua',
+ 'Atlético de Madrid':'Le Normand','Arsenal':'Kepa|Mikel Merino|M. Zubimendi','Udinese':'Unai Gómez|Oier Zarraga',
+ 'Espanyol':'Unai Núñez|Urko González|A. Gorosabel','Rayo Vallecano':'Unai López','Racing':'Agirrezabala|Iñigo Vicente|Villalibre',
+ 'Almería':'Vesga|Morcillo','Real Oviedo':'Aritz Aldasoro|Mikel Goti','Cádiz':'Jokin Ezkieta|Urko Izeta|Ibon Sánchez',
+ 'Sporting de Gijón':'Egoitz Arana|Aimar Duñabeitia','Burgos':'Ander Cantero|Oier Luengo|Unai Vencedor','Córdoba':'Ibai Sanz|Egoitz Muñoz',
+ 'FC Andorra':'Andoni López','Eldense':'J. Olaizola|Alejandro Ibarrondo|A. Olabarrieta','Ceuta':'Álex Petxarroman','Huesca':'Ander Gorostidi',
+ 'Nàstic':'Gaizka Ayesa','Real Avilés':'Iker Alday|Markel','Ponferradina':'Undabarrena|L. Macazaga|Iriarte','Pontevedra':'Ander Vidorreta|Iñaki Elejalde',
+ 'Racing de Ferrol':'Endika Buján|Unai Ropero','Zamora':'Unai Dufur|Izan Yurrieta','UD Logroñés':'A. Mendinueta','Cultural Leonesa':'Oier López|Jon García',
+ 'Extremadura':'Imanol Barace','Coria':'Dani Etxeberria','Tondela':'Xabi Huarte'};
+// clubes vascos cuya plantilla española se considera formada en Euskal Herria
+const BQALL=new Set(['Athletic Club','Bilbao Athletic','Real Sociedad B','Arenas','Barakaldo','Real Unión']);
+const isAth=i=>{const t=i>=0&&G&&G.teams[i];return !!t&&(t.n==='Athletic Club'||t.n==='Bilbao Athletic')};
+const athMe=()=>!!G&&G.me>=0&&isAth(G.me);
+function bqMark(){if(!G||G.bqv>=1)return;G.bqv=1;
+ G.teams.forEach((t,i)=>{const L=BQL[t.n]?new Set(BQL[t.n].split('|')):null,all=BQALL.has(t.n),ath=isAth(i);
+  for(const id of t.sq||[]){const p=Pp(id);if(!p)continue;if(ath||all&&(!p.na||p.na==='ESP')||L&&L.has(p.n))p.bq=1}});
+ for(const id of G.youth||[]){const p=Pp(id);if(p&&athMe())p.bq=1}}
+// ¿puede fichar por el Athletic? vascos conocidos sí; de categorías inferiores o sin datos, se da por bueno si es español
+function bqOk(p){if(!p)return true;if(p.bq||isAth(p.tm))return true;
+ if(!p.r)return !p.na||p.na==='ESP';
+ const ti=p.loan&&p.loan.f>=0&&p.tm!==p.loan.f?p.loan.f:p.tm,t=ti>=0?T(ti):null;
+ if(t&&t.div>=0&&t.div<=1)return !p.na||p.na==='ESP';
+ return false}
+const BQMSG='El Athletic solo ficha jugadores vascos';
+xcBlock=x13w(xcBlock,function(f,p){const r=f(p);if(r)return r;try{if(G&&p&&p.tm!==G.me&&athMe()&&!bqOk(p))return BQMSG}catch(e){}return null});
+moveP=x13w(moveP,function(f,p,to){const r=f(p,to);try{if(p&&isAth(to))p.bq=1}catch(e){}return r});
+youthP=x13w(youthP,function(f){const p=f();try{if(p&&athMe())p.bq=1}catch(e){}return p});
+x11Init=x13w(x11Init,function(f){const r=f();try{bqMark()}catch(e){}return r});
+// último día de mercado: el Athletic solo recibe ofertas de jugadores elegibles
+dlOffers=x13w(dlOffers,function(f){const o=f();if(!athMe())return o;
+ return o.map(x=>{if(x.k==='sell')return x;const p=Pp(x.id);if(p&&bqOk(p))return x;const ref=p?p.ovr:T(G.me).s;
+  const pool=G.teams.map((t,i)=>i).filter(i=>i!==G.me&&!isAth(i)&&T(i).div>=0).flatMap(i=>T(i).sq.map(Pp).filter(q=>q&&!q.loan&&bqOk(q)&&Math.abs(q.ovr-ref)<=5&&(x.k!=='loan'||q.age<=22)));
+  if(!pool.length)return null;const q=pick(pool);return{...x,id:q.id,f:q.tm,v:x.k==='buy'?nice(value(q)*(.75+R()*.3)):0}}).filter(Boolean)});
+// ojeadores de cantera: el Athletic solo busca en Euskal Herria
+yrV=x13w(yrV,function(f){const h=f();if(!athMe())return h;
+ return h.replace(/<div class="cand"><div><b>[^<]*<\/b><div class="mut">[^<]*<\/div><\/div><button[^>]*data-k="(?!eus")[^"]*"[^>]*>[^<]*<\/button><\/div>/g,'').replace('</h2>','</h2><p class="mut" style="margin:-4px 0 8px">Filosofía del club: solo canteranos de Euskal Herria.</p>')});
+{const yr=XA.yreg;XA.yreg=d=>{if(athMe()&&d&&d.k!=='eus'){toast('El Athletic solo busca talento en Euskal Herria');return}return yr(d)}}
+// ficha del jugador: aviso de elegibilidad
+pCard=x13w(pCard,function(f,id,msg){const r=f(id,msg);try{const p=Pp(id);if(p&&athMe()&&p.tm!==G.me&&!isAth(p.tm)&&$('#panel')){const ok=bqOk(p);
+ $('#panel').insertAdjacentHTML('afterbegin',`<div class="card" style="margin-bottom:10px;padding:8px 12px;border-left:4px solid ${ok?'#2e9e4f':'#c8102e'}">${ok?'✅ Cumple la filosofía del Athletic: puedes ficharle.':'⛔ '+BQMSG+': no puede vestir la rojiblanca.'}</div>`)}}catch(e){}return r});
 boot();
 }
 
