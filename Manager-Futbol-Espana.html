@@ -2999,6 +2999,77 @@ XA.pxs=d=>{G.pxOff=d.k==='1';save();render()};
 alin=x13w(alin,function(f){const h=f();return G&&G.pxl?pxBanner()+h:h});
 endMatch=x13w(endMatch,function(f){const r=f.apply(this,[...arguments].slice(1));try{if(G&&G.pxl&&G.pxl.on)pxRestore()}catch(e){}return r});
 render=x13w(render,function(f){try{if(G&&G.pxl&&!G.pxl.on&&tab!=='alin')pxRestore();if(G&&G.pxl&&G.pxl.on&&!M)pxRestore()}catch(e){}return f.apply(this,[...arguments].slice(1))});
+
+/* ================= v17 · monedas por títulos y ascensos ================= */
+const CRW=[[/^Campeón de Liga/,70,'Liga de Primera'],[/^Campeón Segunda/,40,'Liga de Segunda'],[/^Campeón 1ª RFEF/,30,'Liga de 1ª RFEF'],[/^Campeón 2ª RFEF/,20,'Liga de 2ª RFEF'],[/^Campeón 3ª RFEF/,10,'Liga de 3ª RFEF'],
+ [/^Ascenso a Primera/,55,'Ascenso a Primera'],[/^Ascenso a Segunda/,35,'Ascenso a Segunda'],[/^Ascenso a 1ª RFEF/,25,'Ascenso a 1ª RFEF'],[/^Ascenso a 2ª RFEF/,15,'Ascenso a 2ª RFEF'],
+ [/^Champions League/,100,'Champions League'],[/^Europa League/,60,'Europa League'],[/^Conference League/,40,'Conference League'],[/^Copa del Rey/,40,'Copa del Rey'],[/^Supercopa de España/,15,'Supercopa de España'],
+ [/como seleccionador/,80,'Torneo con la selección'],[/^Reto de la semana/,60,'Reto de la semana cumplido'],[/^Escenario .*oro/,50,'Escenario: oro'],[/^Escenario .*plata/,35,'Escenario: plata'],[/^Escenario .*bronce/,20,'Escenario: bronce'],
+ [/^Balón de Oro/,20,'Balón de Oro de un jugador tuyo'],[/^(Bota de Oro|Golden Boy)/,10,'Bota de Oro / Golden Boy'],[/^Mejor entrenador/,15,'Mejor entrenador del año'],
+ [/^Pichichi \d/,0,''],[/^Pichichi/,5,'Pichichi'],[/^Liga juvenil/,5,'Liga juvenil'],[/^Trofeo de verano/,2,'Trofeo de verano'],[/ con .+: /,5,'Internacional campeón con su selección']];
+const coinFor=t=>{for(const [re,v] of CRW)if(re.test(t))return v;return 3};
+function coinScan(){if(!G||!G.troph)return;G.coins=G.coins||0;G.chist=G.chist||[];if(G.cTr==null)G.cTr=0;if(G.cTr>G.troph.length)G.cTr=G.troph.length;
+ const nw=G.troph.slice(G.cTr);if(!nw.length)return;G.cTr=G.troph.length;let tot=0;
+ for(const t of nw){const v=coinFor(t);if(!v)continue;tot+=v;G.chist.unshift({t,v})}
+ if(!tot)return;
+ G.chist=G.chist.slice(0,80);G.coins+=tot;
+ news(nw.length===1?`🪙 +${tot} monedas: ${nw[0]}.`:`🪙 +${tot} monedas por ${nw.length} títulos.`);try{toast(`🪙 +${tot} monedas`)}catch(e){}}
+XA.coins=()=>{coinScan();const h=G.chist||[];
+ $('#panel').innerHTML=`<div class="row between"><h2 style="margin:0">🪙 Monedas</h2><b style="font-size:26px">${G.coins||0}</b></div>
+ <p class="mut" style="margin:8px 0 12px">Las ganas con títulos, ascensos, premios, retos semanales y escenarios, y sirven para fichar leyendas.</p><button class="btn pri" data-x="legs" style="width:100%;margin-bottom:12px">⭐ Fichaje leyenda</button>
+ <h3 class="h3">Últimas ganadas</h3>${h.length?`<ul class="trof" style="margin:0 0 12px">${h.slice(0,15).map(x=>`<li><b>+${x.v}</b> · ${esc(x.t)}</li>`).join('')}</ul>`:'<p class="mut">Aún ninguna: gana tu primer título o asciende.</p>'}
+ <h3 class="h3">Cuánto da cada cosa</h3><div style="display:grid;grid-template-columns:1fr auto;gap:4px 14px;font-size:14px">${CRW.filter(x=>x[1]).map(([,v,n])=>`<span>${n}</span><b>${v}</b>`).join('')}<span class="mut">Otros títulos y premios</span><b>3</b></div>
+ <div class="row" style="margin-top:14px"><button class="btn pri" data-x="legs">⭐ Fichaje leyenda</button><button class="btn" id="cnx">Cerrar</button></div>`;
+ $('#ov').classList.add('on');$('#cnx').onclick=()=>$('#ov').classList.remove('on')};
+render=x13w(render,function(f){try{coinScan()}catch(e){}const r=f.apply(this,[...arguments].slice(1));
+ try{const m=$('#meta');if(G&&m&&m.insertAdjacentHTML&&!m.querySelector('[data-x="coins"]'))m.insertAdjacentHTML('beforeend',`<span class="pill" data-x="coins" style="cursor:pointer" title="Monedas">🪙 ${G.coins||0}</span>`)}catch(e){}return r});
+chalScore=x13w(chalScore,function(f,pos,n,promoted){const c=G&&G.chal,r=f(pos,n,promoted);try{if(r&&r.ok&&c)G.troph.push(`Reto de la semana ${c.w} cumplido`)}catch(e){}return r});
+
+/* ================= v18 · fichajes leyenda con monedas ================= */
+// [nombre, línea, demarcación, país, techo (su mejor versión), vasco]
+const LEGS=[
+ ['Lev Yashin','POR','POR','RUS',93],['Gianluigi Buffon','POR','POR','ITA',93],['Iker Casillas','POR','POR','ESP',92],['Oliver Kahn','POR','POR','GER',92],['Dino Zoff','POR','POR','ITA',90],
+ ['Peter Schmeichel','POR','POR','DEN',91],['Gordon Banks','POR','POR','ENG',90],['Edwin van der Sar','POR','POR','NED',89],['José Ángel Iribar','POR','POR','ESP',88,1],['Andoni Zubizarreta','POR','POR','ESP',87,1],
+ ['Franz Beckenbauer','DEF','DFC','GER',96],['Paolo Maldini','DEF','LI','ITA',95],['Franco Baresi','DEF','DFC','ITA',94],['Bobby Moore','DEF','DFC','ENG',92],['Fabio Cannavaro','DEF','DFC','ITA',92],
+ ['Alessandro Nesta','DEF','DFC','ITA',92],['Carles Puyol','DEF','DFC','ESP',91],['Roberto Carlos','DEF','LI','BRA',92],['Cafu','DEF','LD','BRA',92],['Philipp Lahm','DEF','LD','GER',91],
+ ['Javier Zanetti','DEF','LD','ARG',90],['Fernando Hierro','DEF','DFC','ESP',90],['Lilian Thuram','DEF','DFC','FRA',90],['Daniel Passarella','DEF','DFC','ARG',90],['Nílton Santos','DEF','LI','BRA',90],
+ ['Paul Breitner','DEF','LI','GER',90],['Marcel Desailly','DEF','DFC','FRA',90],['Bixente Lizarazu','DEF','LI','FRA',88,1],
+ ['Diego Maradona','MED','MCO','ARG',97],['Johan Cruyff','MED','MCO','NED',97],['Zinedine Zidane','MED','MCO','FRA',96],['Michel Platini','MED','MCO','FRA',95],['Zico','MED','MCO','BRA',94],
+ ['Xavi Hernández','MED','MC','ESP',94],['Andrés Iniesta','MED','MC','ESP',94],['Lothar Matthäus','MED','MC','GER',93],['Bobby Charlton','MED','MC','ENG',93],['Ruud Gullit','MED','MCO','NED',93],
+ ['Kaká','MED','MCO','BRA',93],['Rivaldo','MED','MCO','BRA',93],['Andrea Pirlo','MED','MC','ITA',92],['Toni Kroos','MED','MC','GER',92],['Sócrates','MED','MCO','BRA',92],
+ ['Francesco Totti','MED','MCO','ITA',92],['Michael Laudrup','MED','MCO','DEN',92],['Frank Rijkaard','MED','MCD','NED',91],['Gheorghe Hagi','MED','MCO','ROU',91],['Pavel Nedvěd','MED','MI','CZE',91],
+ ['Steven Gerrard','MED','MC','ENG',91],['Patrick Vieira','MED','MCD','FRA',90],['Clarence Seedorf','MED','MC','NED',90],['Bernd Schuster','MED','MC','GER',90],['Frank Lampard','MED','MC','ENG',90],
+ ['Juan Román Riquelme','MED','MCO','ARG',90],['Luis Suárez Miramontes','MED','MCO','ESP',90],['Xabi Alonso','MED','MC','ESP',89,1],['Julen Guerrero','MED','MCO','ESP',85,1],
+ ['Pelé','DEL','DC','BRA',97],['Lionel Messi','DEL','ED','ARG',97],['Cristiano Ronaldo','DEL','EI','POR',97],['Neymar Jr','DEL','EI','BRA',93],['Ronaldo Nazário','DEL','DC','BRA',97],['Alfredo Di Stéfano','DEL','DC','ARG',96],['Ferenc Puskás','DEL','DC','HUN',96],['Ronaldinho','DEL','EI','BRA',95],
+ ['Garrincha','DEL','ED','BRA',95],['Marco van Basten','DEL','DC','NED',95],['Eusébio','DEL','DC','POR',94],['Gerd Müller','DEL','DC','GER',94],['Romário','DEL','DC','BRA',94],
+ ['Thierry Henry','DEL','DC','FRA',93],['Luís Figo','DEL','ED','POR',93],['Roberto Baggio','DEL','DC','ITA',93],['Karl-Heinz Rummenigge','DEL','DC','GER',92],['Gabriel Batistuta','DEL','DC','ARG',92],
+ ['Andriy Shevchenko','DEL','DC','UKR',92],["Samuel Eto'o",'DEL','DC','CMR',92],['Zlatan Ibrahimović','DEL','DC','SWE',92],['Arjen Robben','DEL','ED','NED',92],['Raúl González','DEL','DC','ESP',91],
+ ['Paco Gento','DEL','EI','ESP',91],['László Kubala','DEL','DC','HUN',91],['Didier Drogba','DEL','DC','CIV',91],['Alessandro Del Piero','DEL','DC','ITA',91],['Franck Ribéry','DEL','EI','FRA',91],
+ ['Hugo Sánchez','DEL','DC','MEX',90],['Wayne Rooney','DEL','DC','ENG',90],['David Villa','DEL','DC','ESP',89],['Fernando Torres','DEL','DC','ESP',89],['Emilio Butragueño','DEL','DC','ESP',88],
+ ['Telmo Zarra','DEL','DC','ESP',88,1],['Rafael «Pichichi» Moreno','DEL','DC','ESP',85,1],['Joseba Etxeberria','DEL','ED','ESP',84,1]];
+const lgPrice=pk=>Math.round((40+(pk-84)*22)/10)*10;
+let lgF='',lgArm=null;
+function lgView(){const used=new Set(G.lgU||[]),ath=typeof athMe==='function'&&athMe(),c=G.coins||0;
+ const L=LEGS.filter(l=>!lgF||l[1]===lgF).sort((a,b)=>b[4]-a[4]);
+ $('#panel').innerHTML=`<div class="row between"><h2 style="margin:0">⭐ Fichaje leyenda</h2><b style="font-size:22px">🪙 ${c}</b></div>
+ <p class="mut" style="margin:8px 0 10px">Las leyendas llegan con <b style="color:var(--ink)">16 años y una media baja</b>, pero su techo es su mejor versión de la historia. Desarróllalas con minutos y entrenamiento: crecen más rápido que un juvenil normal. Cada leyenda solo se puede fichar una vez por partida.${ath?' <b style="color:var(--ink)">En el Athletic solo puedes fichar leyendas vascas.</b>':''}</p>
+ <div class="row" style="gap:6px;margin-bottom:10px">${[['','Todas'],['POR','Porteros'],['DEF','Defensas'],['MED','Medios'],['DEL','Delanteros']].map(([k,n])=>`<button class="btn sm ${lgF===k?'on':''}" data-lgf="${k}">${n}</button>`).join('')}</div>
+ <div style="max-height:56vh;overflow:auto">${L.map(l=>{const [n,pos,sp,na,pk,bq]=l,pr=lgPrice(pk),u=used.has(n),no=ath&&!bq,can=!u&&!no&&c>=pr,arm=lgArm===n;
+  return `<div class="cand"><div><b>${flag(na)} ${esc(n)}</b>${bq?' <span class="mut sm">· vasco</span>':''}<div class="mut sm">${SPN[sp]} · techo <b style="color:var(--ink)">${pk}</b></div></div>
+  ${u?'<span class="mut sm">Ya fichado</span>':no?'<span class="mut sm">Solo vascos</span>':`<button class="btn sm ${arm?'red':can?'pri':''}" data-lgb="${esc(n)}" ${can?'':'disabled'}>${arm?'¿Seguro? Pulsa otra vez':`Fichar · 🪙 ${pr}`}</button>`}</div>`}).join('')}</div>
+ <div class="row" style="margin-top:12px"><button class="btn" id="lgx">Cerrar</button></div>`;
+ $('#ov').classList.add('on');$('#lgx').onclick=()=>{lgArm=null;$('#ov').classList.remove('on')};
+ $('#panel').onclick=e=>{const f=e.target.closest&&e.target.closest('[data-lgf]');if(f){lgF=f.dataset.lgf;lgArm=null;lgView();return}
+  const b=e.target.closest&&e.target.closest('[data-lgb]');if(!b||b.disabled)return;const n=b.dataset.lgb;if(lgArm!==n){lgArm=n;lgView();return}lgArm=null;lgSign(n)}}
+function lgSign(n){const l=LEGS.find(x=>x[0]===n);if(!l)return;const [nm,pos,sp,na,pk,bq]=l,pr=lgPrice(pk);G.lgU=G.lgU||[];
+ if(G.lgU.includes(nm)||(G.coins||0)<pr)return;if(typeof athMe==='function'&&athMe()&&!bq){toast('El Athletic solo ficha leyendas vascas');return}
+ const ovr=Math.round(42+(pk-84)*.4+R()*3),p=np(nm,pos,16,ovr,pk,G.me);p.na=na;p.sp=sp;p.lg=1;p.ct=5;if(bq)p.bq=1;initP(p);p.w=wage(p);p.mo=80;p.cl=5e8;
+ G.coins-=pr;G.lgU.push(nm);news(`⭐ Fichaje leyenda: ${nm} llega al club con 16 años (techo ${pk}).`);toast(`⭐ ${nm} ya es tuyo`);save();$('#panel').onclick=null;$('#ov').classList.remove('on');render();pCard(p.id)}
+// las leyendas crecen más rápido que un juvenil normal hasta su techo
+ycap=x13w(ycap,function(f,p){if(!p||!p.lg)return f(p);if(!G)return;if(p.ysS!==G.season){p.ysS=G.season;p.ys=p.ovr}const a=p.age,c=a<=18?8:a<=21?7:a<=24?5:a<=27?3:a<=29?1:.5;if(p.ovr>p.ys+c)p.ovr=p.ys+c});
+grow=x13w(grow,function(f,p,m,played){if(p&&p.lg&&p.age<=25&&p.ovr<p.pot){const gap=p.pot-p.ovr;let d=gap*(p.age<=21?.012:.008);if(m>0)d*=m;if(played)d*=1.35;p.ovr=clamp(p.ovr+d,20,p.pot);ycap(p);return}return f(p,m,played)});
+growU=x13w(growU,function(f,p,tm,mins){if(p&&p.lg&&p.age<=25&&p.ovr<p.pot){const gap=p.pot-p.ovr;let d=gap*(p.age<=21?.012:.008)*tm;if(mins>0)d*=1+.35*mins/90;p.ovr=clamp(p.ovr+d,20,p.pot);ycap(p);return}return f(p,tm,mins)});
+XA.legs=()=>{lgArm=null;lgView()};
 boot();
 }
 
