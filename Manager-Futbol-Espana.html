@@ -1198,7 +1198,7 @@ function editor(id,isNew){const p=Pp(id);if(!p)return;
  <div class="row"><button class="btn pri">Guardar</button><button type="button" class="btn" id="e_c">Cancelar</button></div></form>`;
  $('#ov').classList.add('on');$('#e_n').focus();
  $('#e_c').onclick=()=>{if(isNew){T(G.me).sq=T(G.me).sq.filter(x=>x!==id);G.P[id]=null}$('#ov').classList.remove('on');render()};
- $('#ef').onsubmit=e=>{e.preventDefault();p.n=$('#e_n').value.trim()||p.n;p.pos=$('#e_p').value;p.age=clamp(parseInt($('#e_a').value)||p.age,15,45);p.ovr=clamp(parseInt($('#e_o').value)||1,1,99);p.pot=Math.max(p.ovr,clamp(parseInt($('#e_t').value)||1,1,99));p.o0=p.ovr;p.r=1;
+ $('#ef').onsubmit=e=>{e.preventDefault();p.n=$('#e_n').value.trim()||p.n;p.pos=$('#e_p').value;p.age=clamp(parseInt($('#e_a').value)||p.age,15,45);p.ovr=clamp(parseInt($('#e_o').value)||1,1,99);p.pot=Math.max(p.ovr,clamp(parseInt($('#e_t').value)||1,1,99));p.o0=p.ovr;p.r=1;p.ysS=G.season;p.ys=p.ovr;p.yp=p.pot;p.ed=1;
   news(isNew?`Incorporas a ${p.n} a la plantilla.`:`Ficha de ${p.n} actualizada.`);$('#ov').classList.remove('on');save();render()}}
 
 /* ---------- acciones ---------- */
