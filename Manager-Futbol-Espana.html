@@ -3085,29 +3085,50 @@ const achCoin=k=>ACHC[k]??10;
 function achScan(){if(!G||!G.ach)return;G.cAch=G.cAch||{};let tot=0,n=0,last='';
  for(const k of Object.keys(G.ach)){if(G.cAch[k]||!ACH[k])continue;G.cAch[k]=1;const v=achCoin(k);tot+=v;n++;last=ACH[k][0];G.chist=G.chist||[];G.chist.unshift({t:`Logro: ${ACH[k][0]}`,v})}
  if(!tot)return;G.coins=(G.coins||0)+tot;G.chist=G.chist.slice(0,80);news(n===1?`🪙 +${tot} monedas por el logro «${last}».`:`🪙 +${tot} monedas por ${n} logros.`)}
-// ---- misiones semanales ----
-const MIS=[['win','Gana un partido',8],['away','Gana un partido fuera de casa',12],['cs','Deja tu portería a cero',10],['g3','Marca 3 o más goles en un partido',12],
- ['dob','Que un jugador marque 2 o más goles en un partido',10],['youth','Haz jugar a un futbolista de 19 años o menos',8],['remo','Remonta: gana un partido en el que ibas perdiendo',15],
- ['big','Gana a un rival de más nivel que tú',15],['subs','Haz 3 cambios o más en un partido',5],['tac','Juega un partido en modo táctico',8],['unb','Suma 2 partidos seguidos sin perder',10],['train','Completa 4 sesiones de entrenamiento',5]];
-function misNew(){const pool=[...MIS];const L=[];while(L.length<3&&pool.length){const i=Math.floor(R()*pool.length);L.push({k:pool[i][0],done:0,p:0});pool.splice(i,1)}G.mis={until:AD()+7,L}}
-function misChk(){if(!G)return;if(!G.mis||AD()>=G.mis.until)misNew()}
-function misDone(m){const d=MIS.find(x=>x[0]===m.k);if(!d||m.done)return;m.done=1;G.coins=(G.coins||0)+d[2];G.chist=G.chist||[];G.chist.unshift({t:`Misión: ${d[1]}`,v:d[2]});G.chist=G.chist.slice(0,80);news(`🎯 Misión cumplida: ${d[1].toLowerCase()} · +${d[2]} 🪙`);try{toast(`🎯 Misión cumplida · +${d[2]} 🪙`)}catch(e){}}
-function misMatch(c){misChk();for(const m of G.mis.L){if(m.done)continue;const w=c.us>c.them;let ok=false;
-  if(m.k==='win')ok=w;else if(m.k==='away')ok=w&&!c.home;else if(m.k==='cs')ok=c.them===0;else if(m.k==='g3')ok=c.us>=3;else if(m.k==='dob')ok=c.dob;
-  else if(m.k==='youth')ok=c.young;else if(m.k==='remo')ok=w&&c.trl;else if(m.k==='big')ok=w&&c.os>c.r;else if(m.k==='subs')ok=c.subs>=3;else if(m.k==='tac')ok=c.mode==='tac';
-  else if(m.k==='unb'){m.p=c.us>=c.them?(m.p||0)+1:0;ok=m.p>=2}
-  if(ok)misDone(m)}}
+// ---- misiones semanales (semana real: de lunes a domingo según tu reloj) ----
+const MIS=[['w5','Gana 5 partidos',5,40],['g15','Marca 15 goles',15,40],['cs4','Deja tu portería a cero en 4 partidos',4,45],['st3','Gana 3 partidos seguidos',3,50],
+ ['aw2','Gana 2 partidos fuera de casa',2,40],['remo2','Remonta 2 partidos (gana tras ir perdiendo)',2,60],['big3','Gana a 3 rivales de más nivel que tú',3,60],
+ ['yng3','Haz jugar a 3 juveniles distintos (19 años o menos)',3,40],['p8','Que un mismo jugador marque 8 goles',8,55],['gol4','Gana un partido por 4 goles o más de diferencia',1,40],
+ ['tac3','Gana 3 partidos jugados en modo táctico',3,55],['unb6','Encadena 6 partidos sin perder',6,55],['cup','Gana un partido de copa o de competición europea',1,45],
+ ['lead','Ponte líder de tu liga',1,60],['ttl','Gana un título o consigue un ascenso',1,100]];
+const MISALL=50;
+function rwk(){const d=new Date(),m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));return `${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}-${String(m.getDate()).padStart(2,'0')}`}
+function rleft(){const d=new Date(),m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)+7),ms=m-d,h=Math.floor(ms/36e5);return h>=24?`${Math.floor(h/24)} d ${h%24} h`:`${h} h ${Math.floor(ms/6e4)%60} min`}
+function misNew(){const pool=MIS.filter(x=>x[0]!=='ttl'||R()<.5);const L=[];const prev=G.mis;
+ while(L.length<3&&pool.length){const i=Math.floor(R()*pool.length);L.push({k:pool[i][0],done:0,p:0});pool.splice(i,1)}
+ G.mis={wk:rwk(),L,tl:(G.troph||[]).length,pp:{},yy:[],all:0};
+ if(prev&&prev.L){G.misPrev={n:prev.L.filter(m=>m.done).length};try{toast('🎯 Nuevas misiones semanales')}catch(e){}}}
+function misChk(){if(!G)return;if(!G.mis||G.mis.wk!==rwk()||!G.mis.pp)misNew()}
+const misDef=k=>MIS.find(x=>x[0]===k);
+function misDone(m){const d=misDef(m.k);if(!d||m.done)return;m.done=1;m.p=d[2];G.coins=(G.coins||0)+d[3];G.chist=G.chist||[];G.chist.unshift({t:`Misión: ${d[1]}`,v:d[3]});
+ news(`🎯 Misión cumplida: ${d[1].toLowerCase()} · +${d[3]} 🪙`);try{toast(`🎯 Misión cumplida · +${d[3]} 🪙`)}catch(e){}
+ if(!G.mis.all&&G.mis.L.every(x=>x.done)){G.mis.all=1;G.coins+=MISALL;G.chist.unshift({t:'¡Semana perfecta! Las 3 misiones',v:MISALL});news(`🎯 ¡Semana perfecta! +${MISALL} 🪙 extra`)}G.chist=G.chist.slice(0,80)}
+function misAdd(m,v,abs){if(m.done)return;m.p=abs?v:(m.p||0)+v;if(m.p>=misDef(m.k)[2])misDone(m)}
+function misMatch(c){misChk();const mi=G.mis,w=c.us>c.them;
+ for(const[id,g]of Object.entries(c.g||{}))mi.pp[id]=(mi.pp[id]||0)+g;for(const id of c.yids)if(!mi.yy.includes(id))mi.yy.push(id);
+ for(const m of mi.L){if(m.done)continue;switch(m.k){
+  case'w5':if(w)misAdd(m,1);break;case'g15':misAdd(m,c.us);break;case'cs4':if(c.them===0)misAdd(m,1);break;
+  case'st3':if(w)misAdd(m,1);else m.p=0;break;case'aw2':if(w&&!c.home)misAdd(m,1);break;case'remo2':if(w&&c.trl)misAdd(m,1);break;
+  case'big3':if(w&&c.os>c.r)misAdd(m,1);break;case'yng3':misAdd(m,mi.yy.length,true);break;case'p8':misAdd(m,Math.max(0,...Object.values(mi.pp)),true);break;
+  case'gol4':if(c.us-c.them>=4)misAdd(m,1);break;case'tac3':if(w&&c.mode==='tac')misAdd(m,1);break;case'unb6':if(c.us>=c.them)misAdd(m,1);else m.p=0;break;
+  case'cup':if(w&&c.cup)misAdd(m,1);break}}}
+function misTick(){if(!G||!G.mis)return;for(const m of G.mis.L){if(m.done)continue;
+ if(m.k==='lead'){try{if(G.week>0&&posNow()===1)misDone(m)}catch(e){}}
+ if(m.k==='ttl'&&(G.troph||[]).slice(G.mis.tl).some(t=>/^(Campeón|Ascenso|Copa del Rey|Supercopa|Champions|Europa League|Conference)/.test(t)))misDone(m)}}
 step=x13w(step,function(f){const r=f();try{if(M&&M.them>M.us)M.trl=1}catch(e){}return r});
-endMatch=x13w(endMatch,function(f){const mm=M;let c=null;try{if(mm)c={us:mm.us,them:mm.them,home:mm.home,os:mm.os,r:rating(),mode:mm.mode,subs:mm.subs||0,trl:!!mm.trl,
-  dob:Object.values(mm.g||{}).some(v=>v>=2),young:Object.keys(mm.on||{}).some(id=>{const p=Pp(+id);return p&&p.age<=19&&((mm.off[id]??90)-mm.on[id])>0})}}catch(e){}
- const r=f.apply(this,[...arguments].slice(1));try{if(c&&G)misMatch(c)}catch(e){}return r});
-trainDay=x13w(trainDay,function(f,ty){const r=f(ty);try{if(G&&ty!=='J'&&ty!=='P'&&ty!=='C'){misChk();const m=G.mis.L.find(x=>x.k==='train'&&!x.done);if(m){m.p=(m.p||0)+1;if(m.p>=4)misDone(m)}}}catch(e){}return r});
-function misCard(){if(!G)return'';misChk();const left=Math.max(0,G.mis.until-AD());
- return `<section class="card"><div class="row between"><h2 style="margin:0">🎯 Misiones semanales</h2><span class="mut sm">se renuevan en ${left} día${left===1?'':'s'}</span></div>
- ${G.mis.L.map(m=>{const d=MIS.find(x=>x[0]===m.k);const prog=m.k==='train'?` (${Math.min(4,m.p||0)}/4)`:m.k==='unb'?` (${Math.min(2,m.p||0)}/2)`:'';return `<div class="cand"><div>${m.done?'✅':'⬜'} ${d[1]}${m.done?'':prog}</div><b style="white-space:nowrap">${m.done?'Hecha':`+${d[2]} 🪙`}</b></div>`}).join('')}</section>`}
-inicio=x13w(inicio,function(f){const h=f();try{return misCard()+h}catch(e){return h}});
+// se evalúa ANTES de cerrar el partido (endMatch avanza el día)
+endMatch=x13w(endMatch,function(f){const mm=M;try{if(mm&&G){const ty=today();misMatch({us:mm.us,them:mm.them,home:mm.home,os:mm.os,r:rating(),mode:mm.mode,trl:!!mm.trl,cup:ty==='C',g:mm.g||{},
+  yids:Object.keys(mm.on||{}).map(Number).filter(id=>{const p=Pp(id);return p&&p.age<=19&&((mm.off[id]??90)-mm.on[id])>0})})}}catch(e){}
+ return f.apply(this,[...arguments].slice(1))});
+function misCard(){if(!G)return'';misChk();const mi=G.mis,nd=mi.L.filter(m=>m.done).length;
+ return `<section class="card"><div class="row between"><h2 style="margin:0">🎯 Misiones semanales</h2><span class="mut sm">se renuevan en ${rleft()}</span></div>
+ <p class="mut sm" style="margin:6px 0 8px">Duran una semana real (de lunes a domingo). Cumple las tres y ganas <b style="color:var(--ink)">+${MISALL} 🪙</b> extra.</p>
+ ${mi.L.map(m=>{const d=misDef(m.k),p=Math.min(d[2],m.p||0),pc=Math.round(p/d[2]*100);return `<div class="cand" style="display:block"><div class="row between"><div>${m.done?'✅':'🎯'} ${d[1]}</div><b style="white-space:nowrap">${m.done?'Hecha':`+${d[3]} 🪙`}</b></div>
+  ${d[2]>1&&!m.done?`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1;height:6px;border-radius:4px;background:rgba(127,127,127,.25)"><div style="width:${pc}%;height:100%;border-radius:4px;background:#3b82f6"></div></div><span class="mut sm">${p}/${d[2]}</span></div>`:''}</div>`}).join('')}
+ <p class="mut sm" style="margin:8px 0 0">${nd}/3 cumplidas esta semana${mi.all?' · ¡semana perfecta!':''}${G.misPrev?` · semana pasada: ${G.misPrev.n}/3`:''}</p></section>`}
+inicio=x13w(inicio,function(f){const h=f();try{return simCard()+misCard()+h}catch(e){return h}});
 // escaneo de logros junto al de títulos
-render=x13w(render,function(f){try{achScan();misChk()}catch(e){}return f.apply(this,[...arguments].slice(1))});
+render=x13w(render,function(f){try{achScan();misChk();misTick()}catch(e){}return f.apply(this,[...arguments].slice(1))});
 // ---- sobres de leyendas ----
 const PACKS={n:{nm:'Sobre de leyendas',pr:120,min:0,d:'Una leyenda al azar. Las más grandes salen menos.'},o:{nm:'Sobre de oro',pr:260,min:93,d:'Una leyenda al azar con techo 93 o más.'}};
 function packPool(k){const used=new Set(G.lgU||[]),ath=typeof athMe==='function'&&athMe(),P=PACKS[k];return LEGS.filter(l=>!used.has(l[0])&&(!ath||l[5])&&l[4]>=P.min)}
@@ -3137,6 +3158,40 @@ lgView=x13w(lgView,function(f){f();try{const c=G.coins||0,ath=typeof athMe==='fu
  const old=pn.onclick;pn.onclick=e=>{const b=e.target.closest&&e.target.closest('[data-pk]');if(b){if(!b.disabled)packOpen(b.dataset.pk);return}if(old)old(e)}}catch(e){}});
 // en el panel de monedas: misiones
 XA.coins=x13w(XA.coins,function(f){f();try{const pn=$('#panel');pn.insertAdjacentHTML('beforeend',misCard())}catch(e){}});
+
+/* ================= v21 · simular la temporada entera ================= */
+let simS=null,simArm=0;
+function simCard(){if(!G||G.over)return'';const l=myLg(),left=Math.max(0,G.rounds-G.week);if(!l||!left)return'';
+ return `<section class="card"><div class="row between" style="gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">⏩ Simular la temporada</h2><p class="mut sm" style="margin:4px 0 0">Juega solo todo lo que queda (${left} jornada${left===1?'':'s'}, copas y Europa incluidas) con tu alineación actual. Las decisiones pendientes se resuelven con la opción por defecto.</p></div>
+ <button class="btn ${simArm?'red':'pri'}" data-x="simss" style="flex:0 0 auto">${simArm?'¿Seguro? Pulsa otra vez':'Simular hasta el final'}</button></div></section>`}
+XA.simss=()=>{if(!G||simS)return;if(!simArm){simArm=1;render();setTimeout(()=>{if(simArm===1){simArm=0;try{render()}catch(e){}}},5000);return}simArm=0;simStart()};
+function simUI(){let el=document.getElementById('simov');if(!el){el=document.createElement('div');el.id='simov';el.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(5,9,20,.88);display:flex;align-items:center;justify-content:center;padding:20px';document.body.appendChild(el)}
+ const l=myLg(),pos=(()=>{try{return posNow()}catch(e){return 0}})();
+ el.innerHTML=`<div class="card" style="max-width:420px;width:100%;text-align:center"><h2 style="margin:0 0 6px">⏩ Simulando temporada…</h2>
+ <p style="font-size:20px;margin:6px 0"><b>Jornada ${Math.min(G.week,G.rounds)}/${G.rounds}</b>${pos?` · ${pos}º`:''}</p>
+ <div style="height:10px;border-radius:6px;background:rgba(127,127,127,.25);margin:10px 0"><div style="width:${Math.round(Math.min(G.week,G.rounds)/G.rounds*100)}%;height:100%;border-radius:6px;background:#3b82f6"></div></div>
+ <p class="mut" style="margin:6px 0 14px">${simS.w} victorias · ${simS.d} empates · ${simS.l} derrotas${simS.last?`<br>Último: ${esc(simS.last)}`:''}</p>
+ <button class="btn" id="simstop">Parar</button></div>`;
+ document.getElementById('simstop').onclick=()=>{simS.stop=1}}
+function simStart(){if(!G||G.over)return;simS={s0:G.season,w:0,d:0,l:0,ev:0,stop:0,last:''};if(G.pxl&&!G.pxl.on)pxRestore();simUI();setTimeout(simTick,30)}
+function simOne(){if(G.over||G.fired)return'stop';
+ while(G.evq&&G.evq.length){const o=EVD[G.evq[0].k].o;evRes(0,o.length-1,true);simS.ev++}
+ const ty=today(),d0=G.day,w0=G.week;
+ if(ty==='P'||ty==='C'){syncXI();if(xiN()!==11)autoXI();if(xiN()!==11)return'stop';play(true);
+  // el partido simulado corre por un temporizador: aquí se juega entero al momento
+  if(M&&M.iv&&(M.min||0)<90){clearInterval(M.iv);let k=0;while(M&&k++<400){M.pause=false;M.inEv=false;if(step()){preEnd();break}}}
+  if(M){const r=M.us>M.them?'w':M.us<M.them?'l':'d';simS[r]++;const o=T(M.opp);simS.last=`${M.us}-${M.them} ${M.home?'contra el':'en campo del'} ${o.n}`}
+  const c=$('#cont');if(c&&c.onclick)c.onclick()}
+ else if(ty==='J'){trainDay('J');applyWeek(null,new Map());endDay();if(G.week>=G.rounds){save();endSeason()}}
+ else if(!advanceDay()){if(G.evq&&G.evq.length)return'cont';return'stop'}
+ if(G.season!==simS.s0||G.over)return'done';if(G.day===d0&&G.week===w0)return'stop';return'cont'}
+function simTick(){if(!simS)return;let r='cont';const t0=Date.now();
+ try{while(r==='cont'&&!simS.stop&&Date.now()-t0<60)r=simOne()}catch(e){console.error(e);r='stop'}
+ if(r==='cont'&&!simS.stop){simUI();setTimeout(simTick,0);return}simEnd(r)}
+function simEnd(r){const s=simS;simS=null;const el=document.getElementById('simov');if(el)el.remove();
+ const sum=`${s.w}V ${s.d}E ${s.l}D${s.ev?` · ${s.ev} decisiones automáticas`:''}`;news(`⏩ Simulación: ${sum}.`);save();
+ if(r==='done'||G.over||$('#ov').classList.contains('on'))return;   // el resumen de fin de temporada o el despido ya están en pantalla
+ render();toast(s.stop?`Simulación parada · ${sum}`:`Simulación detenida · ${sum}`)}
 boot();
 }
 
