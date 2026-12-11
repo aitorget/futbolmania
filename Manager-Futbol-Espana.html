@@ -3061,10 +3061,12 @@ function lgView(){const used=new Set(G.lgU||[]),ath=typeof athMe==='function'&&a
  $('#ov').classList.add('on');$('#lgx').onclick=()=>{lgArm=null;$('#ov').classList.remove('on')};
  $('#panel').onclick=e=>{const f=e.target.closest&&e.target.closest('[data-lgf]');if(f){lgF=f.dataset.lgf;lgArm=null;lgView();return}
   const b=e.target.closest&&e.target.closest('[data-lgb]');if(!b||b.disabled)return;const n=b.dataset.lgb;if(lgArm!==n){lgArm=n;lgView();return}lgArm=null;lgSign(n)}}
-function lgSign(n){const l=LEGS.find(x=>x[0]===n);if(!l)return;const [nm,pos,sp,na,pk,bq]=l,pr=lgPrice(pk);G.lgU=G.lgU||[];
- if(G.lgU.includes(nm)||(G.coins||0)<pr)return;if(typeof athMe==='function'&&athMe()&&!bq){toast('El Athletic solo ficha leyendas vascas');return}
+function lgMake(l){const [nm,pos,sp,na,pk,bq]=l;G.lgU=G.lgU||[];
  const ovr=Math.round(42+(pk-84)*.4+R()*3),p=np(nm,pos,16,ovr,pk,G.me);p.na=na;p.sp=sp;p.lg=1;p.ct=5;if(bq)p.bq=1;initP(p);p.w=Math.max(40,Math.round(wage(p)*.15/10)*10);p.mo=80;p.cl=5e8;
- G.coins-=pr;G.lgU.push(nm);news(`⭐ Fichaje leyenda: ${nm} llega al club con 16 años (techo ${pk}).`);toast(`⭐ ${nm} ya es tuyo`);save();$('#panel').onclick=null;$('#ov').classList.remove('on');render();pCard(p.id)}
+ G.lgU.push(nm);return p}
+function lgSign(n){const l=LEGS.find(x=>x[0]===n);if(!l)return;const [nm,,,,pk,bq]=l,pr=lgPrice(pk);G.lgU=G.lgU||[];
+ if(G.lgU.includes(nm)||(G.coins||0)<pr)return;if(typeof athMe==='function'&&athMe()&&!bq){toast('El Athletic solo ficha leyendas vascas');return}
+ const p=lgMake(l);G.coins-=pr;news(`⭐ Fichaje leyenda: ${nm} llega al club con 16 años (techo ${pk}).`);toast(`⭐ ${nm} ya es tuyo`);save();$('#panel').onclick=null;$('#ov').classList.remove('on');render();pCard(p.id)}
 // las leyendas crecen más rápido que un juvenil normal hasta su techo
 ycap=x13w(ycap,function(f,p){if(!p||!p.lg)return f(p);if(!G)return;if(p.ysS!==G.season){p.ysS=G.season;p.ys=p.ovr}const a=p.age,c=a<=18?8:a<=21?7:a<=24?5:a<=27?3:a<=29?1:.5;if(p.ovr>p.ys+c)p.ovr=p.ys+c});
 grow=x13w(grow,function(f,p,m,played){if(p&&p.lg&&p.age<=25&&p.ovr<p.pot){const gap=p.pot-p.ovr;let d=gap*(p.age<=21?.012:.008);if(m>0)d*=m;if(played)d*=1.35;p.ovr=clamp(p.ovr+d,20,p.pot);ycap(p);return}return f(p,m,played)});
@@ -3075,6 +3077,66 @@ XA.legs=()=>{lgArm=null;lgView()};
 const RETOMSG='En los retos y escenarios no se pueden editar jugadores';
 function retoOn(){return !!(G&&((G.chal&&!G.chal.done)||(G.scen&&!G.scen.done)))}
 editor=x13w(editor,function(f,id,isNew){if(retoOn()){toast(RETOMSG);return}return f(id,isNew)});
+
+/* ================= v20 · misiones semanales, logros con monedas y sobres de leyendas ================= */
+// ---- logros que dan monedas ----
+const ACHC={top:50,mgLeg:30,mgPerf:25,career:30,hof:30,ucl:20,selw:20,streak5:20,cs3:15,goal5:15,giant:20,y70:20,board90:20,fac5:20,staff5:20,full:15,bdo:20};
+const achCoin=k=>ACHC[k]??10;
+function achScan(){if(!G||!G.ach)return;G.cAch=G.cAch||{};let tot=0,n=0,last='';
+ for(const k of Object.keys(G.ach)){if(G.cAch[k]||!ACH[k])continue;G.cAch[k]=1;const v=achCoin(k);tot+=v;n++;last=ACH[k][0];G.chist=G.chist||[];G.chist.unshift({t:`Logro: ${ACH[k][0]}`,v})}
+ if(!tot)return;G.coins=(G.coins||0)+tot;G.chist=G.chist.slice(0,80);news(n===1?`🪙 +${tot} monedas por el logro «${last}».`:`🪙 +${tot} monedas por ${n} logros.`)}
+// ---- misiones semanales ----
+const MIS=[['win','Gana un partido',8],['away','Gana un partido fuera de casa',12],['cs','Deja tu portería a cero',10],['g3','Marca 3 o más goles en un partido',12],
+ ['dob','Que un jugador marque 2 o más goles en un partido',10],['youth','Haz jugar a un futbolista de 19 años o menos',8],['remo','Remonta: gana un partido en el que ibas perdiendo',15],
+ ['big','Gana a un rival de más nivel que tú',15],['subs','Haz 3 cambios o más en un partido',5],['tac','Juega un partido en modo táctico',8],['unb','Suma 2 partidos seguidos sin perder',10],['train','Completa 4 sesiones de entrenamiento',5]];
+function misNew(){const pool=[...MIS];const L=[];while(L.length<3&&pool.length){const i=Math.floor(R()*pool.length);L.push({k:pool[i][0],done:0,p:0});pool.splice(i,1)}G.mis={until:AD()+7,L}}
+function misChk(){if(!G)return;if(!G.mis||AD()>=G.mis.until)misNew()}
+function misDone(m){const d=MIS.find(x=>x[0]===m.k);if(!d||m.done)return;m.done=1;G.coins=(G.coins||0)+d[2];G.chist=G.chist||[];G.chist.unshift({t:`Misión: ${d[1]}`,v:d[2]});G.chist=G.chist.slice(0,80);news(`🎯 Misión cumplida: ${d[1].toLowerCase()} · +${d[2]} 🪙`);try{toast(`🎯 Misión cumplida · +${d[2]} 🪙`)}catch(e){}}
+function misMatch(c){misChk();for(const m of G.mis.L){if(m.done)continue;const w=c.us>c.them;let ok=false;
+  if(m.k==='win')ok=w;else if(m.k==='away')ok=w&&!c.home;else if(m.k==='cs')ok=c.them===0;else if(m.k==='g3')ok=c.us>=3;else if(m.k==='dob')ok=c.dob;
+  else if(m.k==='youth')ok=c.young;else if(m.k==='remo')ok=w&&c.trl;else if(m.k==='big')ok=w&&c.os>c.r;else if(m.k==='subs')ok=c.subs>=3;else if(m.k==='tac')ok=c.mode==='tac';
+  else if(m.k==='unb'){m.p=c.us>=c.them?(m.p||0)+1:0;ok=m.p>=2}
+  if(ok)misDone(m)}}
+step=x13w(step,function(f){const r=f();try{if(M&&M.them>M.us)M.trl=1}catch(e){}return r});
+endMatch=x13w(endMatch,function(f){const mm=M;let c=null;try{if(mm)c={us:mm.us,them:mm.them,home:mm.home,os:mm.os,r:rating(),mode:mm.mode,subs:mm.subs||0,trl:!!mm.trl,
+  dob:Object.values(mm.g||{}).some(v=>v>=2),young:Object.keys(mm.on||{}).some(id=>{const p=Pp(+id);return p&&p.age<=19&&((mm.off[id]??90)-mm.on[id])>0})}}catch(e){}
+ const r=f.apply(this,[...arguments].slice(1));try{if(c&&G)misMatch(c)}catch(e){}return r});
+trainDay=x13w(trainDay,function(f,ty){const r=f(ty);try{if(G&&ty!=='J'&&ty!=='P'&&ty!=='C'){misChk();const m=G.mis.L.find(x=>x.k==='train'&&!x.done);if(m){m.p=(m.p||0)+1;if(m.p>=4)misDone(m)}}}catch(e){}return r});
+function misCard(){if(!G)return'';misChk();const left=Math.max(0,G.mis.until-AD());
+ return `<section class="card"><div class="row between"><h2 style="margin:0">🎯 Misiones semanales</h2><span class="mut sm">se renuevan en ${left} día${left===1?'':'s'}</span></div>
+ ${G.mis.L.map(m=>{const d=MIS.find(x=>x[0]===m.k);const prog=m.k==='train'?` (${Math.min(4,m.p||0)}/4)`:m.k==='unb'?` (${Math.min(2,m.p||0)}/2)`:'';return `<div class="cand"><div>${m.done?'✅':'⬜'} ${d[1]}${m.done?'':prog}</div><b style="white-space:nowrap">${m.done?'Hecha':`+${d[2]} 🪙`}</b></div>`}).join('')}</section>`}
+inicio=x13w(inicio,function(f){const h=f();try{return misCard()+h}catch(e){return h}});
+// escaneo de logros junto al de títulos
+render=x13w(render,function(f){try{achScan();misChk()}catch(e){}return f.apply(this,[...arguments].slice(1))});
+// ---- sobres de leyendas ----
+const PACKS={n:{nm:'Sobre de leyendas',pr:120,min:0,d:'Una leyenda al azar. Las más grandes salen menos.'},o:{nm:'Sobre de oro',pr:260,min:93,d:'Una leyenda al azar con techo 93 o más.'}};
+function packPool(k){const used=new Set(G.lgU||[]),ath=typeof athMe==='function'&&athMe(),P=PACKS[k];return LEGS.filter(l=>!used.has(l[0])&&(!ath||l[5])&&l[4]>=P.min)}
+function packOpen(k){const P=PACKS[k];if(!P||(G.coins||0)<P.pr)return;const pool=packPool(k);if(!pool.length){toast('No quedan leyendas para este sobre');return}
+ const ws=pool.map(l=>1/Math.pow(lgPrice(l[4]),1.3)),tot=ws.reduce((a,b)=>a+b,0);let x=R()*tot,l=pool[pool.length-1];for(let i=0;i<pool.length;i++){x-=ws[i];if(x<=0){l=pool[i];break}}
+ G.coins-=P.pr;const p=lgMake(l);news(`🎁 ${P.nm}: ¡te toca ${l[0]}! (techo ${l[4]})`);save();packShow(l,p,k)}
+function packShow(l,p,k){const [nm,pos,sp,na,pk]=l;
+ $('#panel').innerHTML=`<style>@keyframes pkpop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}@keyframes pkspin{to{transform:rotate(360deg)}}
+ .pks{height:430px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-radius:18px;background:radial-gradient(circle at 50% 45%,#3a2f12 0,#0b1222 70%)}
+ .pks .ry{position:absolute;inset:-50%;background:repeating-conic-gradient(rgba(236,196,84,.16) 0 8deg,transparent 8deg 20deg);animation:pkspin 14s linear infinite}
+ .pks .st{position:relative;animation:pkpop .45s ease-out both;text-align:center}
+ .pkc{width:230px;padding:18px 16px 14px;border-radius:22px;border:5px solid #ecc454;background:linear-gradient(#2a2212,#0a0a10);box-shadow:0 0 40px rgba(236,196,84,.55);text-align:left}
+ .pkc .o{font:900 64px/1 Inter,sans-serif;color:#fff}.pkc .n{font:900 22px/1.1 Inter,sans-serif;color:#fff;text-align:center;margin-top:18px;text-transform:uppercase}.pkc .t{color:#ecc454;font-weight:800;text-align:center;margin-top:6px;font-size:14px}</style>
+ <h2 style="margin:0 0 10px">🎁 ${PACKS[k].nm}</h2><div class="pks"><div class="ry"></div><div class="st" id="pkst"></div></div>
+ <div class="row" id="pkb" style="margin-top:12px;visibility:hidden"><button class="btn pri" id="pkv">Ver ficha</button>${(G.coins||0)>=PACKS[k].pr&&packPool(k).length?`<button class="btn" id="pka">Abrir otro · 🪙 ${PACKS[k].pr}</button>`:''}<button class="btn" id="pkx">Cerrar</button></div>`;
+ $('#ov').classList.add('on');const st=()=>$('#pkst'),stp=[
+  ()=>`<div style="transform:scale(4)">${flag(na,22)}</div>`,
+  ()=>`<div style="font:900 120px/1 Inter,sans-serif;color:#ecc454">${sp}</div>`,
+  ()=>crest(T(G.me),140),
+  ()=>`<div class="pkc"><div class="o">${Math.round(p.ovr)}</div><div style="color:#ecc454;font-weight:900">${sp}</div><div style="margin-top:6px">${flag(na,18)}</div><div class="n">${esc(nm)}</div><div class="t">16 AÑOS · TECHO ${pk}</div></div>`];
+ let i=0;const nx=()=>{const e=st();if(!e)return;e.outerHTML=`<div class="st" id="pkst">${stp[i]()}</div>`;i++;if(i<stp.length)setTimeout(nx,i===3?900:750);else{const b=$('#pkb');if(b&&b.style)b.style.visibility='visible'}};nx();
+ const on=(id,fn)=>{const e=$('#'+id);if(e)e.onclick=fn};
+ on('pkv',()=>{render();pCard(p.id)});on('pka',()=>packOpen(k));on('pkx',()=>{$('#ov').classList.remove('on');render()})}
+lgView=x13w(lgView,function(f){f();try{const c=G.coins||0,ath=typeof athMe==='function'&&athMe();
+ const h=`<div class="row" style="gap:8px;margin:0 0 12px">${Object.entries(PACKS).map(([k,P])=>{const n=packPool(k).length;return `<button class="btn ${c>=P.pr&&n?'pri':''}" data-pk="${k}" ${c>=P.pr&&n?'':'disabled'} style="flex:1 1 100%;text-align:left;white-space:normal;line-height:1.35"><b>🎁 ${P.nm}</b> · 🪙 ${P.pr}<br><span class="sm" style="opacity:.8">${P.d}${ath?' (solo vascas)':''}</span></button>`}).join('')}</div>`;
+ const pn=$('#panel'),flt=pn.querySelector?pn.querySelector('[data-lgf]'):null;if(flt&&flt.parentElement&&flt.parentElement.insertAdjacentHTML)flt.parentElement.insertAdjacentHTML('beforebegin',h);else pn.insertAdjacentHTML('afterbegin',h);
+ const old=pn.onclick;pn.onclick=e=>{const b=e.target.closest&&e.target.closest('[data-pk]');if(b){if(!b.disabled)packOpen(b.dataset.pk);return}if(old)old(e)}}catch(e){}});
+// en el panel de monedas: misiones
+XA.coins=x13w(XA.coins,function(f){f();try{const pn=$('#panel');pn.insertAdjacentHTML('beforeend',misCard())}catch(e){}});
 boot();
 }
 
