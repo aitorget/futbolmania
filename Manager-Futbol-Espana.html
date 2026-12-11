@@ -1186,7 +1186,7 @@ function ligas(){if(!lv){const l=myLg();lv={d:l.d,g:l.g}}const d=lv.d,g=Math.min
 
 const DIFFD=['Todo más lento, más tiempo y zonas de acierto grandes. Para disfrutar sin agobios.','El equilibrio recomendado: reflejos normales y márgenes razonables.','Más rápido y con menos margen. El portero rival acierta más en los penaltis.','Más del doble de rápido que en Fácil y con zonas diminutas. Solo para cracks.'];
 const diffPick=(cur,attr)=>`<div class="diffs">${DIFF.map((x,i)=>`<button class="diffb ${cur===i?'on':''}" ${attr}="diff" data-k="${i}"><b>${x.n}</b><span>${DIFFD[i]}</span><small>Velocidad ×${x.s.toString().replace('.',',')} · margen ×${x.w.toString().replace('.',',')} · tiempo ×${x.t.toString().replace('.',',')}</small></button>`).join('')}</div>`;
-function ajustes(){return `<section class="card"><h2>Ajustes</h2><h3 class="h3">Dificultad de los minijuegos</h3><p class="mut" style="margin:0 0 12px">Se aplica en el modo <b>Jugar</b> de los partidos. Puedes cambiarla cuando quieras; afecta a la velocidad, al tiempo para reaccionar y al tamaño de las zonas de acierto. El gol nunca está asegurado en ninguna dificultad.</p>${diffPick(G.diff??1,'data-act')}</section><section class="card"><h3 class="h3">Velocidad de los partidos</h3><p class="mut" style="margin:0 0 10px">Lo rápido que corre el reloj en los partidos (también puedes cambiarla durante el partido). No afecta a los minijuegos.</p><div class="row">${SPD.map(([n,ms],i)=>`<button class="btn ${(G.spd??1)===i?'on':''}" data-x="spd" data-k="${i}">${n}</button>`).join('')}</div></section>
+function ajustes(){return `<section class="card"><h2>Ajustes</h2><h3 class="h3">Dificultad de los minijuegos</h3><p class="mut" style="margin:0 0 12px">Se aplica en el modo <b>Jugar</b> de los partidos. Puedes cambiarla cuando quieras; afecta a la velocidad, al tiempo para reaccionar y al tamaño de las zonas de acierto. El gol nunca está asegurado en ninguna dificultad.</p>${diffPick(G.diff??1,'data-act')}</section><section class="card"><h3 class="h3">Alineación antes de cada partido</h3><p class="mut" style="margin:0 0 10px">Al pulsar Jugar, Modo táctico o Simular, primero ves la alineación y puedes cambiarla solo para ese partido; después vuelve tu once habitual.</p><div class="row"><button class="btn ${!G.pxOff?'on':''}" data-x="pxs" data-k="0">Revisar antes de jugar</button><button class="btn ${G.pxOff?'on':''}" data-x="pxs" data-k="1">Ir directo al partido</button></div></section><section class="card"><h3 class="h3">Velocidad de los partidos</h3><p class="mut" style="margin:0 0 10px">Lo rápido que corre el reloj en los partidos (también puedes cambiarla durante el partido). No afecta a los minijuegos.</p><div class="row">${SPD.map(([n,ms],i)=>`<button class="btn ${(G.spd??1)===i?'on':''}" data-x="spd" data-k="${i}">${n}</button>`).join('')}</div></section>
  <section class="card"><h3 class="h3">Partida</h3><p class="mut" style="margin:0 0 10px">Hueco ${slot} · se guarda sola tras cada jornada. Para cambiar de partida, usa «Partidas». Exporta la partida a un archivo para tener una copia o pasarla a otro dispositivo.</p><button class="btn" data-x="exp">Exportar esta partida</button></section>${patchCard()}`}
 /* ---------- editor ---------- */
 function editor(id,isNew){const p=Pp(id);if(!p)return;
@@ -1244,7 +1244,7 @@ document.addEventListener('click',e=>{const sb=e.target.closest('[data-s]');
  else if(a==='shire'){const c=G.scC[+k];if(!c||G.sc.length>=SCS[G.fac.ojo-1]||G.money<c.w*4)return;G.money-=c.w*4;G.sc.push(c);G.scC.splice(+k,1);news(`Contratas al ojeador ${c.n} (${SLV[c.lvl-1].toLowerCase()}, ${SPEC[c.sp].toLowerCase()}).`)}
  else if(a==='sfire'){const o=G.sc[+k];if(!o)return;if(arm!=='s'+k){arm='s'+k;render();return}G.money-=o.w*4;G.sc.splice(+k,1);arm=null;news(`El ojeador ${o.n} deja el club.`)}
  else if(a==='fac'){const l=G.fac[k],c=fcost(k,l);if(G.money<c||Object.keys(G.works).length>=2||G.works[k]!=null||reqDiv(k,l+1)>T(G.me).div)return;G.money-=c;G.works[k]=BUILD[l-1]*7;news(`Empiezan las obras: ${FAC[k].n} → ${FAC[k].ln[l]} (${BUILD[l-1]*7} días).`)}
- else if(a==='play'||a==='sim'||a==='tac'){play(a==='sim',a==='tac');return}
+ else if(a==='play'||a==='sim'||a==='tac'){if(!G.pxOff&&!G.pxl){pxOpen(a);return}play(a==='sim',a==='tac');return}
  else if(a==='bye'){if(today()!=='J')return;trainDay('J');applyWeek(null,new Map());endDay();news('Jornada de descanso: entrenamiento normal.');if(G.week>=G.rounds){save();endSeason();return}}
  else if(a==='day'){advanceDay()}
  else if(a==='adv'){let n=0;while(n++<60&&advanceDay());}
@@ -2869,7 +2869,7 @@ function supWeek(){G.sup=G.sup||{};for(const k of Object.keys(SUP)){const v=G.su
  if(supOn('ces'))for(const p of mySq())if(p&&p.inj>1&&R()<.25)p.inj--}
 
 /* --- 8 · patrocinador por objetivos --- */
-spOffers=x13w(spOffers,function(f){f();const d=clamp(T(G.me).div,0,4),b=SPB[d]*tvF(),nm=BRAND.filter(x=>!G.fin.so.some(o=>o.n===x));
+spOffers=x13w(spOffers,function(f){f();const d=clamp(T(G.me).div,0,4),b=SPB[d]*(.8+G.fans/FANB[d]*.2),nm=BRAND.filter(x=>!G.fin.so.some(o=>o.n===x));
  G.fin.so.push({n:pick(nm),b:nice(b*.45),wb:0,y:1,k:'Por objetivos',ob:{t:d===4?6:d===3?6:4,v:nice(b*26)}})});
 XA.spon=d=>{const o=G.fin.so[+d.k];if(!o)return;G.fin.sp={n:o.n,b:o.b,wb:o.wb,u:G.season+o.y-1,ob:o.ob||null};G.fin.so=null;news(`Firmas con ${o.n} como patrocinador principal${o.ob?` (prima de ${eur(o.ob.v)} si acabas entre los ${o.ob.t} primeros)`:''}.`);save();render()};
 x10End=x13w(x10End,function(f){const r=f();try{const l=myLg(),o=order(l),pos=o.indexOf(G.me)+1,tb=l.tb[G.me]||{};G.pdv=l.d;
@@ -2974,11 +2974,31 @@ function migEco(){if(!G||G.ecv>=1)return;G.ecv=1;
 x11Init=x13w(x11Init,function(f){const r=f();try{migEco()}catch(e){}return r});
 
 // modo táctico: panel de mentalidad y estadísticas en directo
-function tacPanel(){if(!M||M.mode!=='tac'||!$('#mctl'))return;const o=$('#tacp');if(o&&o.remove)o.remove();M.tm0=G.ment;
- $('#mctl').insertAdjacentHTML('afterend',`<div id="tacp" class="card" style="margin-top:10px;padding:10px 12px"><div class="row" style="gap:6px;align-items:center"><span class="mut sm">Mentalidad:</span>${MENT.map((m,i)=>`<button class="btn sm ${G.ment===i?'on':''}" data-tm="${i}">${m.n}</button>`).join('')}</div><div id="xsl" style="margin-top:8px">${xsBar()}</div></div>`);
+function tacPanel(){if(!M||M.mode!=='tac'||!$('#mctl'))return;const o=$('#tacp');M.tm0=G.ment;
+ const h=`<div id="tacp" class="card" style="margin-top:10px;padding:10px 12px"><div class="row" style="gap:6px;align-items:center"><span class="mut sm">Mentalidad:</span>${MENT.map((m,i)=>`<button class="btn sm ${G.ment===i?'on':''}" data-tm="${i}">${m.n}</button>`).join('')}</div><div id="xsl" style="margin-top:8px">${xsBar()}</div></div>`;
+ if(o&&'outerHTML' in o)o.outerHTML=h;else{if(o&&o.remove)o.remove();($('#qtb')||$('#mctl')).insertAdjacentHTML('afterend',h)}
  const el=$('#tacp');if(el)el.onclick=e=>{const b=e.target.closest&&e.target.closest('[data-tm]');if(!b||!M||M.inEv)return;const i=+b.dataset.tm;if(G.ment===i)return;G.ment=i;addF(M.min,`<span class="tag">TÁCTICA</span>Cambio de mentalidad: ${MENT[i].n.toLowerCase()}.`);tacPanel()}}
 x11Start=x13w(x11Start,function(f){f();try{tacPanel()}catch(e){}});
 upd=x13w(upd,function(f){f();try{if(M&&M.mode==='tac'){if(M.tm0!==G.ment)tacPanel();else{const x=$('#xsl');if(x)x.innerHTML=xsBar()}}}catch(e){}});
+
+/* ================= v16 · alineación solo para el próximo partido ================= */
+const PXN={play:'Jugar',tac:'Modo táctico',sim:'Simular'};
+const pxSave=()=>({xi:[...G.xi],form:G.form,ment:G.ment});
+function pxRestore(){const p=G&&G.pxl;if(!p)return;delete G.pxl;if(p.s){G.xi=[...p.s.xi];G.form=p.s.form;G.ment=p.s.ment;try{syncXI()}catch(e){}}}
+function pxOpen(m){syncXI();G.pxl={m,s:pxSave()};tab='alin';selS=null;selB=null;render();try{window.scrollTo(0,0)}catch(e){}}
+function pxBanner(){const p=G.pxl;if(!p)return'';const pr=nextPair(),opp=pr?(pr[0]===G.me?pr[1]:pr[0]):null,n=xiN(),ch=JSON.stringify(pxSave())!==JSON.stringify(p.s);
+ return `<section class="card" style="border:2px solid #3b82f6"><div class="row between"><h2 style="margin:0">Alineación para este partido</h2>${opp!=null?`<span class="mut">${crest(T(opp),22)} ${esc(T(opp).n)}</span>`:''}</div>
+ <p class="mut" style="margin:8px 0 12px">Los cambios de once, formación y mentalidad que hagas aquí <b style="color:var(--ink)">solo valen para este partido</b>. Al terminar, vuelve tu alineación habitual.${ch?' <b style="color:#f0b429">Has hecho cambios.</b>':''}</p>
+ ${n!==11?`<p style="color:var(--red);margin:0 0 10px">Te faltan titulares: ${n}/11.</p>`:''}
+ <div class="row" style="gap:8px"><button class="btn pri" data-x="pxgo" style="flex:1 1 200px" ${n!==11?'disabled':''}>▶ ${PXN[p.m]||'Jugar'} ahora</button>${ch?`<button class="btn" data-x="pxundo">Deshacer cambios</button><button class="btn" data-x="pxkeep">Guardar como habitual</button>`:''}<button class="btn" data-x="pxno">Cancelar</button></div></section>`}
+XA.pxgo=()=>{const p=G.pxl;if(!p)return;if(xiN()!==11){toast('Necesitas 11 titulares');return}p.on=1;play(p.m==='sim',p.m==='tac');if(!M)p.on=0};
+XA.pxno=()=>{pxRestore();tab='inicio';render()};
+XA.pxundo=()=>{const p=G.pxl;if(!p)return;G.xi=[...p.s.xi];G.form=p.s.form;G.ment=p.s.ment;syncXI();selS=null;selB=null;render()};
+XA.pxkeep=()=>{const p=G.pxl;if(!p)return;p.s=pxSave();toast('Guardada como tu alineación habitual');render()};
+XA.pxs=d=>{G.pxOff=d.k==='1';save();render()};
+alin=x13w(alin,function(f){const h=f();return G&&G.pxl?pxBanner()+h:h});
+endMatch=x13w(endMatch,function(f){const r=f.apply(this,[...arguments].slice(1));try{if(G&&G.pxl&&G.pxl.on)pxRestore()}catch(e){}return r});
+render=x13w(render,function(f){try{if(G&&G.pxl&&!G.pxl.on&&tab!=='alin')pxRestore();if(G&&G.pxl&&G.pxl.on&&!M)pxRestore()}catch(e){}return f.apply(this,[...arguments].slice(1))});
 boot();
 }
 
